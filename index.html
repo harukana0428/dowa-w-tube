@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>どわーw tube</title>
+<meta name="description" content="どわーw tube — オリジナル実装の動画視聴フロントエンド">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff7a45'/%3E%3Cstop offset='1' stop-color='%23ffb020'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='4' y='14' width='92' height='72' rx='22' fill='url(%23g)'/%3E%3Cpath d='M42 32 L70 50 L42 68 Z' fill='white'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0f0e12; --bg2:#17151d; --surface:#1e1b26; --surface2:#272233;
+  --text:#f5f1ea; --muted:#a79fb3; --line:rgba(255,255,255,.09);
+  --accent:#ff7a45; --accent2:#ffb020; --accent-grad:linear-gradient(120deg,#ff5e3a,#ff8a3d 55%,#ffb020);
+  --chip:#262130; --chip-hover:#322a42; --shadow:0 18px 50px rgba(0,0,0,.5);
+  --radius:16px; --topbar-h:64px; --sidebar-w:232px;
+}
+html[data-theme="light"]{
+  --bg:#faf7f2; --bg2:#f3eee6; --surface:#ffffff; --surface2:#f6f1e8;
+  --text:#221c2e; --muted:#6f6579; --line:rgba(34,28,46,.1);
+  --chip:#efe8dc; --chip-hover:#e6dccb; --shadow:0 18px 44px rgba(90,60,20,.16);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);
+  font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+img{display:block}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--surface2);border-radius:99px;border:2px solid var(--bg)}
+::-webkit-scrollbar-track{background:transparent}
+svg.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+svg.ic.fill{fill:currentColor;stroke:none}
+
+/* ---------- スプラッシュ ---------- */
+#splash{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;
+  background:radial-gradient(900px 520px at 50% 18%,rgba(255,122,69,.22),transparent 60%),
+             radial-gradient(700px 500px at 82% 88%,rgba(255,176,32,.13),transparent 60%),#0d0b11;
+  transition:opacity .55s ease,visibility .55s}
+#splash.gone{opacity:0;visibility:hidden;pointer-events:none}
+.logo-mark{width:104px;height:78px;border-radius:26px;background:var(--accent-grad);display:grid;place-items:center;
+  box-shadow:0 24px 60px rgba(255,110,50,.45);animation:logoPop .8s cubic-bezier(.2,1.6,.35,1) both}
+.logo-mark svg{width:44px;height:44px;fill:#fff;margin-left:5px}
+@keyframes logoPop{0%{transform:scale(.4) rotate(-10deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+.logo-word{font-size:clamp(38px,7vw,58px);font-weight:900;letter-spacing:.01em;color:#fff;line-height:1;
+  animation:riseIn .7s .15s cubic-bezier(.2,1.2,.3,1) both}
+.logo-word .w{color:var(--accent2)}
+.logo-word .tube{font-weight:300;color:#cfc7da}
+@keyframes riseIn{from{transform:translateY(18px);opacity:0}to{transform:none;opacity:1}}
+.splash-bar{width:min(320px,70vw);height:6px;border-radius:99px;background:rgba(255,255,255,.13);overflow:hidden}
+.splash-bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--accent-grad);transition:width .35s ease}
+.splash-status{font-family:ui-monospace,Menlo,monospace;font-size:13px;letter-spacing:.35em;color:#9d93ad}
+.splash-status.ready{color:var(--accent2)}
+
+/* ---------- ログイン ---------- */
+#login{position:fixed;inset:0;z-index:190;display:none;align-items:center;justify-content:center;padding:20px;
+  background:radial-gradient(900px 540px at 50% 12%,rgba(255,122,69,.2),transparent 60%),
+             radial-gradient(700px 520px at 85% 90%,rgba(255,176,32,.12),transparent 60%),#0d0b11}
+#login.show{display:flex}
+.login-card{width:min(420px,100%);background:rgba(28,24,38,.82);backdrop-filter:blur(18px);
+  border:1px solid rgba(255,255,255,.1);border-radius:28px;padding:40px 36px 32px;box-shadow:var(--shadow);
+  animation:cardIn .6s cubic-bezier(.2,1.3,.3,1) both;color:#f5f1ea}
+@keyframes cardIn{from{transform:translateY(26px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+.login-card.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+.login-head{display:flex;flex-direction:column;align-items:center;gap:14px;margin-bottom:8px}
+.login-head .logo-mark{width:76px;height:58px;border-radius:20px;animation:none}
+.login-head .logo-mark svg{width:32px;height:32px}
+.login-head .logo-word{font-size:34px;animation:none}
+.login-sub{text-align:center;color:#a79fb3;font-size:13.5px;margin-bottom:26px;letter-spacing:.06em}
+.field label{display:block;font-size:12.5px;font-weight:700;color:#c9c0d8;margin-bottom:8px;letter-spacing:.08em}
+.field input[type=password]{width:100%;padding:15px 17px;border-radius:14px;border:1.5px solid rgba(255,255,255,.14);
+  background:rgba(255,255,255,.05);color:#fff;font-size:16px;outline:none;transition:border-color .2s,box-shadow .2s}
+.field input[type=password]:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(255,122,69,.22)}
+.remember{display:flex;align-items:center;gap:10px;margin:18px 2px 22px;font-size:14px;color:#d8d0e4;cursor:pointer;user-select:none}
+.remember input{appearance:none;width:21px;height:21px;border-radius:7px;border:1.5px solid rgba(255,255,255,.3);
+  display:grid;place-items:center;cursor:pointer;transition:.18s;background:transparent}
+.remember input:checked{background:var(--accent-grad);border-color:transparent}
+.remember input:checked::after{content:"✓";color:#fff;font-size:14px;font-weight:900}
+.btn-primary{width:100%;padding:15px;border-radius:14px;background:var(--accent-grad);color:#fff;
+  font-size:16px;font-weight:900;letter-spacing:.14em;box-shadow:0 12px 30px rgba(255,110,50,.4);
+  transition:transform .15s,box-shadow .15s,opacity .15s}
+.btn-primary:hover{transform:translateY(-1.5px);box-shadow:0 16px 36px rgba(255,110,50,.5)}
+.btn-primary:active{transform:scale(.985)}
+.btn-primary:disabled{opacity:.55;pointer-events:none}
+.login-error{display:none;margin-top:16px;padding:11px 14px;border-radius:12px;font-size:13.5px;
+  background:rgba(255,70,70,.14);border:1px solid rgba(255,90,90,.4);color:#ffb3ab;text-align:center}
+.login-error.show{display:block;animation:riseIn .3s both}
+.login-note{margin-top:22px;text-align:center;font-size:12px;color:#7d7391;line-height:1.7}
+.preview-badge{display:none;margin:0 auto 16px;width:fit-content;padding:5px 13px;border-radius:99px;
+  background:rgba(255,176,32,.16);border:1px solid rgba(255,176,32,.45);color:#ffcf7a;font-size:12px;font-weight:700}
+.preview-badge.show{display:block}
+
+/* ---------- アプリ骨格 ---------- */
+#app{display:none;min-height:100vh}
+#app.show{display:block;animation:appIn .5s ease both}
+@keyframes appIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.topbar{position:fixed;inset:0 0 auto 0;height:var(--topbar-h);z-index:100;display:flex;align-items:center;gap:14px;
+  padding:0 18px;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--line)}
+.icon-btn{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;transition:background .18s,transform .15s;flex:none}
+.icon-btn:hover{background:var(--surface2)}
+.icon-btn:active{transform:scale(.92)}
+.brand{display:flex;align-items:center;gap:10px;flex:none;cursor:pointer}
+.brand .logo-mark{width:44px;height:33px;border-radius:11px;animation:none;box-shadow:0 8px 20px rgba(255,110,50,.35)}
+.brand .logo-mark svg{width:19px;height:19px;margin-left:3px}
+.brand-name{font-size:21px;font-weight:900;white-space:nowrap}
+.brand-name .w{color:var(--accent)}
+.brand-name .tube{font-weight:300;color:var(--muted)}
+.search-wrap{flex:1;display:flex;justify-content:center;min-width:0}
+.search-box{position:relative;width:min(620px,100%);display:flex}
+.search-box input{flex:1;min-width:0;height:44px;padding:0 18px;border-radius:99px 0 0 99px;
+  border:1.5px solid var(--line);border-right:none;background:var(--surface);color:var(--text);
+  font-size:15.5px;outline:none;transition:border-color .2s,box-shadow .2s}
+.search-box input:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(255,122,69,.16)}
+.search-btn{width:66px;height:44px;border-radius:0 99px 99px 0;background:var(--surface2);
+  border:1.5px solid var(--line);display:grid;place-items:center;transition:background .18s}
+.search-btn:hover{background:var(--chip-hover)}
+.suggest{position:absolute;top:calc(100% + 8px);left:0;right:0;background:var(--surface);
+  border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;
+  opacity:0;visibility:hidden;transform:translateY(-6px);transition:.2s;z-index:120}
+.suggest.show{opacity:1;visibility:visible;transform:none}
+.suggest button{display:flex;align-items:center;gap:13px;width:100%;padding:12px 18px;text-align:left;font-size:15px;transition:background .13s}
+.suggest button svg{width:18px;height:18px;color:var(--muted)}
+.suggest button:hover,.suggest button.active{background:var(--surface2)}
+.top-actions{display:flex;align-items:center;gap:6px;flex:none}
+.avatar-chip{width:40px;height:40px;border-radius:50%;background:var(--accent-grad);color:#fff;
+  font-weight:900;font-size:17px;display:grid;place-items:center;box-shadow:0 6px 16px rgba(255,110,50,.35)}
+
+.sidebar{position:fixed;left:0;top:var(--topbar-h);bottom:0;width:var(--sidebar-w);z-index:90;
+  padding:16px 12px;overflow-y:auto;background:var(--bg);border-right:1px solid var(--line);
+  transition:transform .3s cubic-bezier(.3,1,.3,1)}
+.nav-item{display:flex;align-items:center;gap:16px;width:100%;padding:11px 14px;border-radius:13px;
+  font-size:15px;font-weight:600;color:var(--text);transition:background .15s;text-align:left}
+.nav-item:hover{background:var(--surface2)}
+.nav-item.active{background:linear-gradient(120deg,rgba(255,94,58,.2),rgba(255,176,32,.16));color:var(--accent)}
+.nav-sep{height:1px;background:var(--line);margin:14px 8px}
+.nav-title{font-size:12px;font-weight:800;letter-spacing:.14em;color:var(--muted);padding:6px 14px 8px}
+.sub-item{display:flex;align-items:center;gap:13px;width:100%;padding:8px 14px;border-radius:12px;font-size:14.5px;transition:background .15s;text-align:left}
+.sub-item:hover{background:var(--surface2)}
+.sub-item img{width:28px;height:28px;border-radius:50%;object-fit:cover;background:var(--surface2)}
+.sub-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sidebar-foot{padding:16px 14px;font-size:11.5px;color:var(--muted);line-height:1.8}
+
+.main{margin-left:var(--sidebar-w);padding:calc(var(--topbar-h) + 20px) 26px 70px;max-width:1720px}
+.view{animation:viewIn .38s cubic-bezier(.25,1,.35,1) both}
+@keyframes viewIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.page-title{font-size:26px;font-weight:900;margin:4px 0 18px;display:flex;align-items:center;gap:12px}
+.page-title .sub{font-size:13.5px;color:var(--muted);font-weight:600}
+
+.chips{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 16px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:9px 17px;border-radius:12px;background:var(--chip);font-size:14px;font-weight:700;
+  transition:background .16s,transform .14s,color .16s}
+.chip:hover{background:var(--chip-hover);transform:translateY(-1px)}
+.chip.active{background:var(--text);color:var(--bg)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:26px 18px}
+.card{cursor:pointer;animation:cardUp .5s cubic-bezier(.25,1,.35,1) both}
+@keyframes cardUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.thumb{position:relative;aspect-ratio:16/9;border-radius:var(--radius);overflow:hidden;background:linear-gradient(135deg,#3a2b4d,#7a3b2e 60%,#b06a1e)}
+.thumb img{width:100%;height:100%;object-fit:cover;transition:transform .45s cubic-bezier(.25,1,.35,1)}
+.card:hover .thumb img{transform:scale(1.06)}
+.thumb::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 62%,rgba(0,0,0,.42));
+  opacity:0;transition:opacity .3s}
+.card:hover .thumb::after{opacity:1}
+.dur{position:absolute;right:9px;bottom:9px;z-index:2;background:rgba(0,0,0,.78);color:#fff;
+  font-size:12px;font-weight:700;padding:3px 8px;border-radius:8px}
+.live-badge{position:absolute;left:9px;top:9px;z-index:2;background:#e62117;color:#fff;font-size:11.5px;
+  font-weight:900;padding:4px 9px;border-radius:8px;letter-spacing:.08em}
+.card-meta{display:flex;gap:12px;padding-top:13px}
+.card-meta .ch-av{width:38px;height:38px;border-radius:50%;object-fit:cover;background:var(--surface2);flex:none;cursor:pointer}
+.card-text{min-width:0;flex:1}
+.card-title{font-size:15.5px;font-weight:700;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;overflow:hidden}
+.card-sub{margin-top:5px;font-size:13.5px;color:var(--muted);line-height:1.55}
+.card-sub .ch-name:hover{color:var(--text)}
+.verified{color:var(--muted);font-size:12px}
+
+.section-head{display:flex;align-items:center;gap:12px;margin:34px 0 16px}
+.section-head .bolt{width:34px;height:34px;border-radius:11px;background:var(--accent-grad);display:grid;place-items:center;color:#fff}
+.section-head .bolt svg{width:19px;height:19px}
+.section-head h2{font-size:21px;font-weight:900}
+.section-head .more{margin-left:auto;font-size:13.5px;font-weight:700;color:var(--accent);padding:8px 12px;border-radius:10px}
+.section-head .more:hover{background:var(--surface2)}
+.shorts-row{display:flex;gap:14px;overflow-x:auto;padding:2px 2px 14px;scroll-snap-type:x mandatory}
+.short-card{flex:none;width:186px;scroll-snap-align:start;cursor:pointer;animation:cardUp .5s both}
+.short-thumb{position:relative;aspect-ratio:9/16;border-radius:18px;overflow:hidden;background:linear-gradient(160deg,#3a2b4d,#7a3b2e 60%,#b06a1e)}
+.short-thumb img{width:100%;height:100%;object-fit:cover;transition:transform .45s cubic-bezier(.25,1,.35,1)}
+.short-card:hover .short-thumb img{transform:scale(1.07)}
+.short-title{margin-top:10px;font-size:14px;font-weight:700;line-height:1.45;display:-webkit-box;
+  -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.short-views{font-size:12.5px;color:var(--muted);margin-top:3px}
+
+.skel{border-radius:var(--radius);background:linear-gradient(100deg,var(--surface2) 40%,var(--surface) 50%,var(--surface2) 60%);
+  background-size:200% 100%;animation:shimmer 1.3s infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+.skel-thumb{aspect-ratio:16/9}
+.skel-line{height:15px;margin-top:13px;border-radius:7px}
+.skel-line.short{width:58%}
+.loading-row{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:14.5px;padding:14px 2px}
+.spinner{width:22px;height:22px;border-radius:50%;border:3px solid var(--surface2);border-top-color:var(--accent);
+  animation:spin .75s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.error-box{max-width:560px;margin:56px auto;text-align:center;padding:42px 34px;background:var(--surface);
+  border:1px solid var(--line);border-radius:26px;animation:cardIn .45s both}
+.error-box .big{font-size:52px;margin-bottom:12px}
+.error-box h3{font-size:20px;font-weight:900;margin-bottom:10px}
+.error-box p{color:var(--muted);font-size:14.5px;line-height:1.8;margin-bottom:22px}
+.btn{display:inline-flex;align-items:center;gap:9px;padding:12px 22px;border-radius:99px;font-weight:800;font-size:14.5px;
+  background:var(--surface2);transition:background .16s,transform .14s}
+.btn:hover{background:var(--chip-hover);transform:translateY(-1px)}
+.btn.accent{background:var(--accent-grad);color:#fff;box-shadow:0 10px 24px rgba(255,110,50,.35)}
+.btn.on{background:var(--accent-grad);color:#fff}
+.empty-box{text-align:center;padding:64px 20px;color:var(--muted)}
+.empty-box .big{font-size:54px;margin-bottom:14px}
+.empty-box p{line-height:1.9;font-size:15px}
+
+/* ---------- 検索 ---------- */
+.search-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:20px}
+.search-tools .spacer{flex:1}
+.select{height:42px;padding:0 14px;border-radius:12px;background:var(--surface);border:1.5px solid var(--line);
+  color:var(--text);font-size:14px;font-weight:700;outline:none;cursor:pointer}
+.result-list{display:flex;flex-direction:column;gap:18px;max-width:1060px}
+.result-card{display:flex;gap:18px;cursor:pointer;animation:cardUp .45s both}
+.result-thumb{position:relative;width:min(400px,42vw);flex:none;aspect-ratio:16/9;border-radius:var(--radius);
+  overflow:hidden;background:linear-gradient(135deg,#3a2b4d,#7a3b2e 60%,#b06a1e)}
+.result-thumb img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
+.result-card:hover .result-thumb img{transform:scale(1.05)}
+.result-text{min-width:0;padding-top:4px}
+.result-title{font-size:18px;font-weight:700;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;overflow:hidden}
+.result-sub{margin-top:7px;font-size:13.5px;color:var(--muted)}
+.result-ch{display:flex;align-items:center;gap:10px;margin-top:13px;font-size:14px;font-weight:600}
+.result-ch img{width:27px;height:27px;border-radius:50%;object-fit:cover;background:var(--surface2)}
+.channel-result{display:flex;align-items:center;gap:22px;padding:20px;background:var(--surface);
+  border:1px solid var(--line);border-radius:22px;cursor:pointer;animation:cardUp .45s both}
+.channel-result img{width:104px;height:104px;border-radius:50%;object-fit:cover;background:var(--surface2);flex:none}
+.channel-result h3{font-size:20px;font-weight:900}
+.channel-result p{color:var(--muted);font-size:13.5px;margin-top:6px;line-height:1.7;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* ---------- 視聴 ---------- */
+.watch-layout{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:28px;align-items:start}
+.player-wrap{position:relative;aspect-ratio:16/9;background:#000;border-radius:20px;overflow:hidden;
+  box-shadow:var(--shadow)}
+.player-wrap video,.player-wrap iframe{width:100%;height:100%;border:0;display:block;background:#000}
+.player-loading{position:absolute;inset:0;display:grid;place-items:center;background:#000;z-index:3}
+.player-loading .spinner{width:52px;height:52px;border-width:5px}
+.center-flash{position:absolute;inset:0;display:grid;place-items:center;z-index:4;pointer-events:none}
+.center-flash span{width:84px;height:84px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center;
+  color:#fff;opacity:0;transform:scale(.7)}
+.center-flash span svg{width:40px;height:40px}
+.center-flash.go span{animation:flash .55s ease both}
+@keyframes flash{0%{opacity:1;transform:scale(.75)}100%{opacity:0;transform:scale(1.25)}}
+.controls{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:34px 16px 10px;color:#fff;
+  background:linear-gradient(180deg,transparent,rgba(0,0,0,.78));opacity:0;transition:opacity .25s}
+.player-wrap:hover .controls,.player-wrap.paused .controls{opacity:1}
+.seek{width:100%;appearance:none;height:5px;border-radius:99px;cursor:pointer;outline:none;
+  background:rgba(255,255,255,.3)}
+.seek::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;background:var(--accent);
+  box-shadow:0 2px 10px rgba(0,0,0,.5);transition:transform .15s}
+.seek::-webkit-slider-thumb:hover{transform:scale(1.3)}
+.seek::-moz-range-thumb{width:15px;height:15px;border:none;border-radius:50%;background:var(--accent)}
+.control-row{display:flex;align-items:center;gap:4px;margin-top:6px}
+.ctl-btn{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;transition:background .15s,transform .13s}
+.ctl-btn:hover{background:rgba(255,255,255,.16)}
+.ctl-btn:active{transform:scale(.9)}
+.ctl-btn.on{color:var(--accent2)}
+.ctl-btn svg{width:24px;height:24px}
+.vol{width:0;opacity:0;appearance:none;height:4px;border-radius:99px;background:rgba(255,255,255,.4);
+  cursor:pointer;transition:width .25s,opacity .25s}
+.vol-wrap{display:flex;align-items:center}
+.vol-wrap:hover .vol{width:76px;opacity:1;margin-right:6px}
+.vol::-webkit-slider-thumb{appearance:none;width:12px;height:12px;border-radius:50%;background:#fff}
+.time-label{font-size:13px;font-weight:600;padding:0 8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ctl-spacer{flex:1}
+.speed-select{height:34px;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;border:none;
+  font-size:13px;font-weight:800;padding:0 8px;cursor:pointer;outline:none}
+.speed-select option{color:#111}
+.mode-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px}
+.mode-badge{display:inline-flex;align-items:center;gap:8px;padding:8px 15px;border-radius:99px;font-size:13px;
+  font-weight:800;background:rgba(255,122,69,.15);color:var(--accent);border:1px solid rgba(255,122,69,.4)}
+.mode-badge .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:4px}
+.seg button{padding:8px 17px;border-radius:99px;font-size:13.5px;font-weight:800;color:var(--muted);transition:.18s}
+.seg button.active{background:var(--accent-grad);color:#fff;box-shadow:0 6px 16px rgba(255,110,50,.35)}
+.source-note{font-size:12.5px;color:var(--muted)}
+.watch-title{font-size:clamp(19px,2.4vw,24px);font-weight:900;line-height:1.45;margin-top:18px}
+.watch-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:16px}
+.channel-line{display:flex;align-items:center;gap:13px;margin-right:auto;min-width:0}
+.channel-line img{width:46px;height:46px;border-radius:50%;object-fit:cover;background:var(--surface2);cursor:pointer}
+.channel-line .name{font-size:16px;font-weight:800;cursor:pointer;white-space:nowrap}
+.channel-line .subs{font-size:12.5px;color:var(--muted);margin-top:2px}
+.sub-btn{padding:11px 21px;border-radius:99px;background:var(--text);color:var(--bg);font-weight:900;font-size:14px;
+  transition:transform .15s,background .2s,color .2s}
+.sub-btn:hover{transform:translateY(-1px)}
+.sub-btn.on{background:var(--surface2);color:var(--muted)}
+.action-group{display:flex;gap:8px;flex-wrap:wrap}
+.desc-box{margin-top:18px;background:var(--surface);border:1px solid var(--line);border-radius:18px;
+  padding:17px 19px;font-size:14.5px;line-height:1.85;white-space:pre-wrap;word-break:break-word}
+.desc-box .desc-head{font-weight:900;margin-bottom:6px}
+.desc-body{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.desc-box.open .desc-body{-webkit-line-clamp:unset}
+.desc-toggle{margin-top:8px;font-weight:900;color:var(--accent);font-size:13.5px}
+.comments{margin-top:30px}
+.comments h3{font-size:18px;font-weight:900;margin-bottom:18px}
+.comment{display:flex;gap:14px;margin-bottom:22px;animation:cardUp .4s both}
+.comment img{width:40px;height:40px;border-radius:50%;object-fit:cover;background:var(--surface2);flex:none}
+.comment .c-head{font-size:13px;color:var(--muted)}
+.comment .c-head b{color:var(--text);font-size:13.5px}
+.comment .c-text{margin-top:5px;font-size:14.5px;line-height:1.75;white-space:pre-wrap;word-break:break-word}
+.comment .c-likes{margin-top:6px;font-size:12.5px;color:var(--muted)}
+.related{display:flex;flex-direction:column;gap:14px}
+.related h3{font-size:17px;font-weight:900;margin-bottom:2px}
+.rel-card{display:flex;gap:12px;cursor:pointer;animation:cardUp .4s both}
+.rel-thumb{position:relative;width:168px;flex:none;aspect-ratio:16/9;border-radius:13px;overflow:hidden;background:linear-gradient(135deg,#3a2b4d,#7a3b2e 60%,#b06a1e)}
+.rel-thumb img{width:100%;height:100%;object-fit:cover;transition:transform .35s}
+.rel-card:hover .rel-thumb img{transform:scale(1.06)}
+.rel-text{min-width:0}
+.rel-title{font-size:14px;font-weight:700;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;overflow:hidden}
+.rel-sub{margin-top:5px;font-size:12.5px;color:var(--muted);line-height:1.55}
+
+/* ---------- チャンネル ---------- */
+.ch-banner{height:170px;border-radius:24px;background:var(--accent-grad);overflow:hidden;position:relative}
+.ch-banner img{width:100%;height:100%;object-fit:cover}
+.ch-head{display:flex;gap:24px;align-items:center;margin:-52px 26px 8px;position:relative;flex-wrap:wrap}
+.ch-head img{width:128px;height:128px;border-radius:50%;object-fit:cover;border:5px solid var(--bg);background:var(--surface2)}
+.ch-head h1{font-size:30px;font-weight:900}
+.ch-head .meta{color:var(--muted);font-size:14px;margin-top:6px;line-height:1.7;max-width:640px}
+.ch-head .sub-btn{margin-left:auto}
+
+/* ---------- ライブラリ / 設定 ---------- */
+.lib-section{margin-bottom:38px}
+.lib-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.lib-head h2{font-size:20px;font-weight:900}
+.lib-head .count{font-size:13px;color:var(--muted);font-weight:700}
+.lib-head .clear{margin-left:auto;font-size:13px;font-weight:800;color:#ff8a7a;padding:8px 12px;border-radius:10px}
+.lib-head .clear:hover{background:var(--surface2)}
+.settings-card{max-width:720px;background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:8px 26px}
+.setting-row{display:flex;align-items:center;gap:18px;padding:20px 0;border-bottom:1px solid var(--line)}
+.setting-row:last-child{border-bottom:none}
+.setting-row .s-text{flex:1;min-width:0}
+.setting-row .s-title{font-weight:800;font-size:15.5px}
+.setting-row .s-desc{color:var(--muted);font-size:13px;margin-top:4px;line-height:1.65}
+.switch{position:relative;width:56px;height:32px;flex:none}
+.switch input{opacity:0;width:100%;height:100%;position:absolute;cursor:pointer;z-index:2;margin:0}
+.switch i{position:absolute;inset:0;border-radius:99px;background:var(--surface2);transition:.22s}
+.switch i::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;
+  background:#fff;transition:.22s cubic-bezier(.3,1.4,.4,1);box-shadow:0 3px 9px rgba(0,0,0,.3)}
+.switch input:checked + i{background:var(--accent-grad)}
+.switch input:checked + i::after{transform:translateX(24px)}
+
+/* ---------- Shorts ---------- */
+.shorts-feed{height:calc(100dvh - var(--topbar-h) - 40px);overflow-y:auto;scroll-snap-type:y mandatory;
+  display:flex;flex-direction:column;align-items:center;gap:22px;padding:6px 0 22px;scrollbar-width:none}
+.shorts-feed::-webkit-scrollbar{display:none}
+.short-stage{scroll-snap-align:center;flex:none;height:100%;aspect-ratio:9/16;max-width:94vw;position:relative;
+  border-radius:24px;overflow:hidden;background:#000;box-shadow:var(--shadow)}
+.short-stage iframe{width:100%;height:100%;border:0}
+.short-stage .s-info{position:absolute;left:0;right:0;bottom:0;padding:44px 18px 16px;color:#fff;pointer-events:none;
+  background:linear-gradient(180deg,transparent,rgba(0,0,0,.72));font-weight:700;font-size:15px;line-height:1.55}
+.short-stage .s-info small{display:block;color:#d8d0e4;font-weight:600;margin-top:4px}
+
+/* ---------- トースト / その他 ---------- */
+#toast{position:fixed;left:50%;bottom:34px;transform:translate(-50%,80px);z-index:300;
+  background:#262130;color:#fff;padding:14px 24px;border-radius:99px;font-weight:800;font-size:14.5px;
+  box-shadow:var(--shadow);transition:transform .4s cubic-bezier(.25,1.3,.35,1);max-width:92vw;text-align:center;
+  border:1px solid rgba(255,255,255,.14)}
+#toast.show{transform:translate(-50%,0)}
+.bottom-nav{display:none}
+
+@media (max-width:1180px){
+  .watch-layout{grid-template-columns:1fr}
+  .related{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:18px}
+  .related h3{grid-column:1/-1}
+  .rel-card{flex-direction:column}
+  .rel-thumb{width:100%}
+}
+@media (max-width:920px){
+  :root{--sidebar-w:0px}
+  .sidebar{transform:translateX(-105%);width:250px;box-shadow:var(--shadow)}
+  .sidebar.open{transform:none}
+  .main{margin-left:0;padding:calc(var(--topbar-h) + 16px) 16px 104px}
+  .brand-name{display:none}
+  .bottom-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:100;
+    background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(16px);
+    border-top:1px solid var(--line);padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+  .bottom-nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+    font-size:10.5px;font-weight:800;color:var(--muted);padding:5px 0;border-radius:12px}
+  .bottom-nav button.active{color:var(--accent)}
+  .bottom-nav svg{width:23px;height:23px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:22px 14px}
+  .result-card{flex-direction:column;gap:12px}
+  .result-thumb{width:100%}
+  .channel-result{flex-direction:column;text-align:center}
+  .ch-head{margin:-44px 8px 8px;justify-content:center;text-align:center}
+  .ch-head .sub-btn{margin:8px auto 0}
+  .login-card{padding:34px 26px 28px}
+  .shorts-feed{height:calc(100dvh - var(--topbar-h) - 104px)}
+}
+@media (max-width:560px){
+  .grid{grid-template-columns:1fr}
+  .topbar{padding:0 10px;gap:8px}
+  .search-btn{width:50px}
+  .avatar-chip{display:none}
+  .short-card{width:150px}
+  .watch-actions{gap:10px}
+  .desc-box{padding:15px}
+}
+</style>
+</head>
+<body>
+
+<!-- スプラッシュ -->
+<div id="splash">
+  <div class="logo-mark"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg></div>
+  <div class="logo-word">どわー<span class="w">w</span> <span class="tube">tube</span></div>
+  <div class="splash-bar"><i id="splashFill"></i></div>
+  <div class="splash-status" id="splashStatus">INITIALIZING...</div>
+</div>
+
+<!-- ログイン -->
+<div id="login">
+  <form class="login-card" id="loginCard" autocomplete="off">
+    <div class="login-head">
+      <div class="logo-mark"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg></div>
+      <div class="logo-word">どわー<span class="w">w</span> <span class="tube">tube</span></div>
+    </div>
+    <p class="login-sub">// SECURE ACCESS — パスワードを入力して入場</p>
+    <div class="preview-badge" id="previewBadge">単体プレビューモード（好きな文字で入場できます）</div>
+    <div class="field">
+      <label for="pwInput">PASSWORD</label>
+      <input type="password" id="pwInput" placeholder="パスワード" autocomplete="current-password">
+    </div>
+    <label class="remember"><input type="checkbox" id="rememberCheck" checked>ログイン状態を保持する</label>
+    <button type="submit" class="btn-primary" id="loginBtn">入　場</button>
+    <div class="login-error" id="loginError"></div>
+    <p class="login-note">どわーw tube はオリジナル実装の動画視聴フロントエンドです。<br>動画・情報は外部の公開インスタンス経由で取得します。</p>
+  </form>
+</div>
+
+<!-- アプリ -->
+<div id="app">
+  <header class="topbar">
+    <button class="icon-btn" id="menuBtn" aria-label="メニュー"></button>
+    <div class="brand" id="brandBtn">
+      <div class="logo-mark"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg></div>
+      <div class="brand-name">どわー<span class="w">w</span> <span class="tube">tube</span></div>
+    </div>
+    <div class="search-wrap">
+      <div class="search-box">
+        <input id="searchInput" type="text" placeholder="検索" autocomplete="off" enterkeyhint="search">
+        <button class="search-btn" id="searchBtn" aria-label="検索"></button>
+        <div class="suggest" id="suggestBox"></div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="themeBtn" aria-label="テーマ切替"></button>
+      <div class="avatar-chip">ど</div>
+    </div>
+  </header>
+
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="main" id="main"></main>
+  <nav class="bottom-nav" id="bottomNav"></nav>
+</div>
+
+<div id="toast"></div>
+<script>
+"use strict";
+/* ============================================================
+   どわーw tube — オリジナル実装フロントエンド
+   サーバー版: 同一オリジンの /api/* を使う（本番想定）
+   単体プレビュー版: ファイルを直接開くと外部公開インスタンスへ
+                     ブラウザから直接リクエストするフォールバック
+   ============================================================ */
+const $ = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const ICONS = {
+  menu:'<svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  search:'<svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>',
+  home:'<svg class="ic" viewBox="0 0 24 24"><path d="m4 11 8-7 8 7v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20z"/><path d="M9.5 21v-6h5v6"/></svg>',
+  bolt:'<svg class="ic fill" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L9.5 22 19 9.5h-6.5z"/></svg>',
+  subs:'<svg class="ic" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="m10.5 10.8 4.5 2.7-4.5 2.7z" fill="currentColor" stroke="none"/><path d="M7 3.5h10"/></svg>',
+  library:'<svg class="ic" viewBox="0 0 24 24"><path d="m12 3.5 9 4.5-9 4.5-9-4.5z"/><path d="m3.5 12.5 8.5 4.2 8.5-4.2M3.5 16.8l8.5 4.2 8.5-4.2"/></svg>',
+  logout:'<svg class="ic" viewBox="0 0 24 24"><path d="M14 4h-7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7"/><path d="m10 12h10m0 0-3.5-3.5M20 12l-3.5 3.5"/></svg>',
+  history:'<svg class="ic" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 1 2.5 6"/><path d="M3.5 12H8M3.5 12l-.3-4.5M12 7.5V12l3.5 2"/></svg>',
+  bookmark:'<svg class="ic" viewBox="0 0 24 24"><path d="M6.5 3.5h11V21L12 16.8 6.5 21z"/></svg>',
+  heart:'<svg class="ic" viewBox="0 0 24 24"><path d="M12 20.5S3.8 15.6 3.8 9.6A4.6 4.6 0 0 1 12 6.4a4.6 4.6 0 0 1 8.2 3.2c0 6-8.2 10.9-8.2 10.9z"/></svg>',
+  gear:'<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>',
+  sun:'<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5 5l1.7 1.7M17.3 17.3 19 19M19 5l-1.7 1.7M6.7 17.3 5 19"/></svg>',
+  moon:'<svg class="ic" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>',
+  play:'<svg class="ic fill" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>',
+  pause:'<svg class="ic fill" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4.2" height="15" rx="1.2"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2"/></svg>',
+  volume:'<svg class="ic" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" fill="currentColor" stroke="none"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>',
+  mute:'<svg class="ic" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" fill="currentColor" stroke="none"/><path d="m16 9.5 5 5m0-5-5 5"/></svg>',
+  full:'<svg class="ic" viewBox="0 0 24 24"><path d="M4 9V4.5A.5.5 0 0 1 4.5 4H9M15 4h4.5a.5.5 0 0 1 .5.5V9M20 15v4.5a.5.5 0 0 1-.5.5H15M9 20H4.5A.5.5 0 0 1 4 19.5V15"/></svg>',
+  pip:'<svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><rect x="12" y="12" width="6.5" height="4.5" rx="1.2" fill="currentColor" stroke="none"/></svg>',
+  loop:'<svg class="ic" viewBox="0 0 24 24"><path d="m17 3.5 3.5 3.5L17 10.5M20.5 7H8a4.5 4.5 0 0 0-4.5 4.5M7 20.5 3.5 17 7 13.5M3.5 17H16a4.5 4.5 0 0 0 4.5-4.5"/></svg>',
+  share:'<svg class="ic" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="m8.4 10.8 6.8-4M8.4 13.2l6.8 4"/></svg>',
+  fire:'<svg class="ic fill" viewBox="0 0 24 24"><path d="M12 2.5s1 3.2-1.2 5.6C9 10 7.5 11.3 7.5 14a4.6 4.6 0 0 0 9.2 0c0-1.5-.6-2.6-1.3-3.7-.4 1-1 1.7-1.9 2.1.3-3.4-.4-7.2-1.5-9.9zM12 21.8A7.3 7.3 0 0 1 4.7 14.5c0-2.9 1.6-4.9 3-6.6C9.2 6.2 10.4 4.6 10.6 2.6c2.9 2 4.4 4.7 4.6 7.6.5-.5.9-1.2 1.2-2 1.7 1.7 2.9 3.8 2.9 6.3A7.3 7.3 0 0 1 12 21.8z"/></svg>',
+};
+
+/* ---------- 状態 ---------- */
+const store = {
+  get(k, fallback){ try{ const v = localStorage.getItem("dowa:"+k); return v ? JSON.parse(v) : fallback; }catch{ return fallback; } },
+  set(k, v){ try{ localStorage.setItem("dowa:"+k, JSON.stringify(v)); }catch{} },
+};
+const settings = Object.assign(
+  {theme:"dark", playPriority:"stream", quality:"auto", historyOn:true, autoplay:true},
+  store.get("settings", {}));
+const library = Object.assign(
+  {history:[], favorites:[], watchLater:[], subs:[]},
+  store.get("library", {}));
+function saveSettings(){ store.set("settings", settings); applyTheme(); }
+function saveLibrary(){ store.set("library", library); renderSidebar(); }
+function applyTheme(){
+  document.documentElement.dataset.theme = settings.theme;
+  $("#themeBtn").innerHTML = settings.theme === "dark" ? ICONS.sun : ICONS.moon;
+}
+
+let PREVIEW = location.protocol === "file:";
+let authed = false;
+let toastTimer = null;
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"), 2600);
+}
+
+/* ---------- 表示ユーティリティ ---------- */
+function fmtViews(n){
+  if(n == null || n < 0) return "";
+  if(n >= 1e8) return (n/1e8).toFixed(1).replace(/\.0$/,"") + "億回視聴";
+  if(n >= 1e4) return (n/1e4).toFixed(1).replace(/\.0$/,"") + "万回視聴";
+  return n.toLocaleString("ja-JP") + "回視聴";
+}
+function fmtSubs(n){
+  if(n == null || n < 0) return "";
+  if(n >= 1e8) return "登録者 " + (n/1e8).toFixed(1).replace(/\.0$/,"") + "億人";
+  if(n >= 1e4) return "登録者 " + (n/1e4).toFixed(1).replace(/\.0$/,"") + "万人";
+  return "登録者 " + n.toLocaleString("ja-JP") + "人";
+}
+function fmtDur(sec){
+  if(!sec && sec !== 0) return "";
+  sec = Math.round(sec);
+  const h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = sec%60;
+  const mm = h ? String(m).padStart(2,"0") : m;
+  return (h ? h+":" : "") + mm + ":" + String(s).padStart(2,"0");
+}
+function fmtTime(sec){
+  if(!isFinite(sec)) return "0:00";
+  return fmtDur(Math.max(0, sec));
+}
+const thumbFallback = vid => `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
+function avatarImg(url, name, cls=""){
+  const letter = esc((name||"ど")[0]);
+  if(url) return `<img class="${cls}" src="${esc(url)}" alt="" loading="lazy" data-letter="${letter}" data-cls="${esc(cls)}" onerror="avErr(this)">`;
+  return `<span class="${cls}" style="display:grid;place-items:center;background:var(--accent-grad);color:#fff;font-weight:900">${letter}</span>`;
+}
+window.avErr = function(el){
+  const span = document.createElement("span");
+  span.className = el.dataset.cls || "";
+  span.textContent = el.dataset.letter || "ど";
+  span.style.cssText = "display:grid;place-items:center;background:var(--accent-grad);color:#fff;font-weight:900;flex:none";
+  if(!span.className){ span.style.width="40px"; span.style.height="40px"; span.style.borderRadius="50%"; }
+  el.replaceWith(span);
+};
+
+/* ---------- API層 ---------- */
+async function apiGet(path){
+  if(PREVIEW) return previewApi(path);
+  const res = await fetch(path, {headers:{"Accept":"application/json"}});
+  const data = await res.json().catch(()=>({}));
+  if(res.status === 401){ showLogin(); throw new Error("ログインが必要です"); }
+  if(!res.ok) throw new Error(data.error || ("通信エラー (" + res.status + ")"));
+  return data;
+}
+
+/* 単体プレビュー用: ブラウザから直接、公開インスタンスを叩く */
+const PV_PIPED = ["https://pipedapi.ducks.party","https://pipedapi.kavin.rocks","https://api.piped.yt"];
+const PV_INV = ["https://invidious.materialio.us","https://inv.nadeko.net"];
+async function pvFetch(bases, path){
+  let lastErr;
+  for(const b of bases){
+    try{
+      const r = await fetch(b + path);
+      if(!r.ok) throw new Error(r.status);
+      return {data: await r.json(), base: b};
+    }catch(e){ lastErr = e; }
+  }
+  throw lastErr || new Error("取得失敗");
+}
+const vidFromUrl = u => (String(u||"").match(/[?&]v=([\w-]{6,})/)||[])[1] || "";
+const chFromUrl = u => (String(u||"").match(/\/channel\/([\w-]+)/)||[])[1] || "";
+function normPiped(it){
+  if(!it || typeof it !== "object") return null;
+  if(it.type === "channel") return {kind:"channel", channelId:chFromUrl(it.url), title:it.name||"",
+    thumbnail:it.thumbnail||"", subscribers:it.subscribers, description:it.description||"", verified:!!it.verified};
+  if(it.type === "playlist") return {kind:"playlist", title:it.name||"", thumbnail:it.thumbnail||"",
+    channelName:it.uploaderName||"", videoCount:it.videos};
+  const vid = vidFromUrl(it.url); if(!vid) return null;
+  return {kind:"video", videoId:vid, title:it.title||"", thumbnail:it.thumbnail||thumbFallback(vid),
+    channelName:it.uploaderName||"", channelId:chFromUrl(it.uploaderUrl), channelAvatar:it.uploaderAvatar||"",
+    duration:(it.duration>0?it.duration:null), views:it.views, uploadedText:it.uploadedDate||"", isShort:!!it.isShort, isLive:!!it.isLive || it.duration===-1};
+}
+function normInv(it){
+  if(!it || typeof it !== "object") return null;
+  if(it.type === "channel"){
+    const th = it.authorThumbnails||[];
+    return {kind:"channel", channelId:it.authorId||"", title:it.author||"",
+      thumbnail:th.length?th[th.length-1].url:"", subscribers:it.subCount,
+      description:it.description||"", verified:!!it.authorVerified};
+  }
+  if(it.type === "playlist") return {kind:"playlist", title:it.title||"",
+    thumbnail:it.playlistThumbnail||"", channelName:it.author||"", videoCount:it.videoCount};
+  const vid = it.videoId||""; if(!vid) return null;
+  const th = it.videoThumbnails||[], av = it.authorThumbnails||[];
+  const pick = th.find(t=>t.quality==="maxres") || th.find(t=>t.quality==="high") || th[0];
+  return {kind:"video", videoId:vid, title:it.title||"", thumbnail:pick?pick.url:thumbFallback(vid),
+    channelName:it.author||"", channelId:it.authorId||"", channelAvatar:av.length?av[av.length-1].url:"",
+    duration:(it.lengthSeconds>0?it.lengthSeconds:null), views:it.viewCount, uploadedText:it.publishedText||"",
+    isShort:!!(it.lengthSeconds && it.lengthSeconds>0 && it.lengthSeconds<=60), isLive:!!it.liveNow};
+}
+const normList = (items, src) => (items||[]).map(i => src==="piped"?normPiped(i):normInv(i)).filter(Boolean);
+const hostOf = u => { try{ return new URL(u).host; }catch{ return u; } };
+
+async function previewApi(path){
+  const u = new URL(path, "http://preview.local");
+  const q = u.searchParams;
+  if(u.pathname === "/api/trending"){
+    try{ const {data,base} = await pvFetch(PV_PIPED, "/trending?region=JP");
+      return {source:"Piped ("+hostOf(base)+")", items:normList(data,"piped")}; }
+    catch{ const {data,base} = await pvFetch(PV_INV, "/api/v1/trending?region=JP");
+      return {source:"Invidious ("+hostOf(base)+")", items:normList(data,"invidious")}; }
+  }
+  if(u.pathname === "/api/search"){
+    const query = q.get("q")||"", filter = q.get("filter")||"all", sort = q.get("sort")||"relevance";
+    const pf = {all:"all",videos:"videos",channels:"channels",playlists:"playlists",shorts:"videos"}[filter]||"all";
+    let result;
+    try{ const {data,base} = await pvFetch(PV_PIPED, `/search?q=${encodeURIComponent(query)}&filter=${pf}`);
+      result = {source:"Piped ("+hostOf(base)+")", items:normList(data.items,"piped")}; }
+    catch{ const it = {all:"all",videos:"video",channels:"channel",playlists:"playlist",shorts:"video"}[filter]||"all";
+      const {data,base} = await pvFetch(PV_INV, `/api/v1/search?q=${encodeURIComponent(query)}&type=${it}&region=JP`);
+      result = {source:"Invidious ("+hostOf(base)+")", items:normList(data,"invidious")}; }
+    if(filter === "shorts") result.items = result.items.filter(i=>i.kind==="video"&&(i.isShort||(i.duration&&i.duration>0&&i.duration<=180)));
+    if(sort === "views") result.items.sort((a,b)=>(b.views||0)-(a.views||0));
+    return result;
+  }
+  if(u.pathname === "/api/suggestions"){
+    const query = q.get("q")||"";
+    try{ const {data} = await pvFetch(PV_PIPED, `/suggestions?query=${encodeURIComponent(query)}`);
+      return {suggestions:(data||[]).slice(0,10)}; }
+    catch{ try{ const {data} = await pvFetch(PV_INV, `/api/v1/search/suggestions?q=${encodeURIComponent(query)}`);
+      return {suggestions:(data.suggestions||[]).slice(0,10)}; }catch{ return {suggestions:[]}; } }
+  }
+  let m;
+  if((m = u.pathname.match(/^\/api\/video\/([\w-]+)$/))){
+    const vid = m[1];
+    const result = {videoId:vid, streams:[], related:[], source:"", title:"", channelName:"",
+      channelId:"", channelAvatar:"", description:"", views:null, likes:null, duration:null,
+      uploadedText:"", subscribers:null, thumbnail:thumbFallback(vid)};
+    try{ const {data,base} = await pvFetch(PV_PIPED, `/streams/${vid}`);
+      if(data && data.title){
+        Object.assign(result, {title:data.title, channelName:data.uploader||"",
+          channelId:chFromUrl(data.uploaderUrl), channelAvatar:data.uploaderAvatar||"",
+          description:data.description||"", views:data.views, likes:data.likes,
+          duration:data.duration, uploadedText:data.uploadDate||"",
+          subscribers:data.uploaderSubscriberCount,
+          related:normList(data.relatedStreams,"piped"), source:"Piped ("+hostOf(base)+")"});
+        result.streams = (data.videoStreams||[]).filter(s=>!s.videoOnly)
+          .map(s=>({quality:s.quality||"", url:s.url||"", mimeType:s.mimeType||"", format:s.format||""}));
+      }
+    }catch{}
+    if(!result.title){
+      try{ const r = await fetch("https://www.youtube.com/oembed?url="+
+          encodeURIComponent("https://www.youtube.com/watch?v="+vid)+"&format=json");
+        if(r.ok){ const d = await r.json(); result.title = d.title||"";
+          result.channelName = d.author_name||""; result.source = "YouTube oEmbed（メタ情報のみ）"; }
+      }catch{}
+    }
+    if(!result.related.length && result.title){
+      try{ const found = await previewApi("/api/search?q="+encodeURIComponent(result.title.slice(0,40))+"&filter=videos");
+        result.related = found.items.filter(i=>i.videoId!==vid).slice(0,15); }catch{}
+    }
+    return result;
+  }
+  if((m = u.pathname.match(/^\/api\/comments\/([\w-]+)$/))){
+    const {data,base} = await pvFetch(PV_PIPED, `/comments/${m[1]}`);
+    return {source:"Piped ("+hostOf(base)+")", commentCount:data.commentCount,
+      comments:(data.comments||[]).slice(0,30).map(c=>({author:c.author||"", avatar:c.thumbnail||"",
+        text:c.commentText||"", likes:c.likeCount, timeText:c.commentedTime||"", pinned:!!c.pinned}))};
+  }
+  if((m = u.pathname.match(/^\/api\/channel\/([\w-]+)$/))){
+    const cid = m[1];
+    try{ const {data,base} = await pvFetch(PV_PIPED, `/channel/${cid}`);
+      return {channelId:cid, name:data.name||"", avatar:data.avatarUrl||"", banner:data.bannerUrl||"",
+        description:data.description||"", subscribers:data.subscriberCount, verified:!!data.verified,
+        items:normList(data.relatedStreams,"piped"), source:"Piped ("+hostOf(base)+")"}; }
+    catch{ const {data,base} = await pvFetch(PV_INV, `/api/v1/channels/${cid}`);
+      const av = data.authorThumbnails||[], bn = data.authorBanners||[];
+      return {channelId:cid, name:data.author||"", avatar:av.length?av[av.length-1].url:"",
+        banner:bn.length?bn[bn.length-1].url:"", description:data.description||"",
+        subscribers:data.subCount, verified:!!data.authorVerified,
+        items:normList(data.latestVideos,"invidious"), source:"Invidious ("+hostOf(base)+")"}; }
+  }
+  throw new Error("プレビューで未対応のAPIです");
+}
+</script>
+<script>
+/* ---------- スプラッシュ & ログイン ---------- */
+function setSplash(pct, text, ready=false){
+  $("#splashFill").style.width = pct + "%";
+  const st = $("#splashStatus");
+  st.textContent = text;
+  st.classList.toggle("ready", ready);
+}
+async function checkSessionWithRetry(){
+  /* Render無料プランはスリープ復帰に時間がかかるため、
+     スプラッシュで待ち時間を吸収しながら自動リトライする */
+  if(PREVIEW) return false;
+  const started = Date.now();
+  let attempt = 0;
+  while(Date.now() - started < 75000){
+    attempt++;
+    try{
+      const ctrl = new AbortController();
+      const timer = setTimeout(()=>ctrl.abort(), 12000);
+      const res = await fetch("/api/session", {signal: ctrl.signal});
+      clearTimeout(timer);
+      if(res.ok){
+        const data = await res.json();
+        return !!data.authed;
+      }
+      throw new Error("status " + res.status);
+    }catch(e){
+      const waited = Date.now() - started;
+      if(waited > 2500){
+        setSplash(Math.min(88, 40 + waited/900),
+          "サーバー起動中... 初回だけ少し待ってね (" + Math.round(waited/1000) + "s)");
+      }
+      await new Promise(r=>setTimeout(r, 1800));
+    }
+  }
+  /* サーバーに届かない場合は単体プレビューとして開く（真っ白にしない） */
+  PREVIEW = true;
+  return false;
+}
+function showLogin(){
+  authed = false;
+  $("#app").classList.remove("show");
+  $("#login").classList.add("show");
+  $("#previewBadge").classList.toggle("show", PREVIEW);
+  setTimeout(()=>$("#pwInput").focus(), 350);
+}
+function enterApp(){
+  authed = true;
+  $("#login").classList.remove("show");
+  $("#app").classList.add("show");
+  renderSidebar();
+  route();
+}
+$("#loginCard").addEventListener("submit", async ev=>{
+  ev.preventDefault();
+  const pw = $("#pwInput").value;
+  const btn = $("#loginBtn"), err = $("#loginError");
+  err.classList.remove("show");
+  if(!pw){ loginFail("パスワードを入力してね"); return; }
+  btn.disabled = true; btn.textContent = "確認中...";
+  try{
+    if(PREVIEW){
+      await new Promise(r=>setTimeout(r, 450));
+      toast("単体プレビューモードで入場しました");
+      enterApp();
+      return;
+    }
+    const res = await fetch("/api/login", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({password: pw, remember: $("#rememberCheck").checked}),
+    });
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error || "ログインに失敗しました");
+    enterApp();
+  }catch(e){
+    loginFail(e.message);
+  }finally{
+    btn.disabled = false; btn.textContent = "入　場";
+  }
+});
+function loginFail(msg){
+  const card = $("#loginCard"), err = $("#loginError");
+  err.textContent = msg; err.classList.add("show");
+  card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
+  $("#pwInput").select();
+}
+async function logout(){
+  if(!PREVIEW){ try{ await fetch("/api/logout", {method:"POST"}); }catch{} }
+  location.hash = "#/";
+  showLogin();
+  toast("ログアウトしました");
+}
+
+/* ---------- サイドバー / ボトムナビ ---------- */
+const NAV = [
+  {hash:"#/", icon:"home", label:"ホーム"},
+  {hash:"# /shorts".replace(" ",""), icon:"bolt", label:"Shorts"},
+  {hash:"# /subs".replace(" ",""), icon:"subs", label:"登録チャンネル"},
+  {hash:"# /library".replace(" ",""), icon:"library", label:"ライブラリ"},
+];
+function currentRoute(){
+  const h = location.hash || "#/";
+  const [path, qs] = h.replace(/^#/, "").split("?");
+  return {path: path || "/", params: new URLSearchParams(qs || "")};
+}
+function renderSidebar(){
+  const {path} = currentRoute();
+  const item = (hash, icon, label) =>
+    `<button class="nav-item ${path===hash.slice(1)?"active":""}" data-nav="${hash}">${ICONS[icon]}<span>${label}</span></button>`;
+  const subs = library.subs.slice(0, 12).map(s =>
+    `<button class="sub-item" data-channel="${esc(s.channelId)}">${avatarImg(s.avatar, s.name)}<span>${esc(s.name)}</span></button>`).join("");
+  $("#sidebar").innerHTML = `
+    ${item("#/","home","ホーム")}
+    ${item("#/shorts","bolt","Shorts")}
+    ${item("#/subs","subs","登録チャンネル")}
+    <div class="nav-sep"></div>
+    <div class="nav-title">あなた</div>
+    ${item("#/library","library","ライブラリ")}
+    ${item("#/library?tab=history","history","視聴履歴")}
+    ${item("#/library?tab=later","bookmark","後で見る")}
+    ${item("#/library?tab=fav","heart","お気に入り")}
+    <div class="nav-sep"></div>
+    <div class="nav-title">登録チャンネル</div>
+    ${subs || '<p style="padding:4px 14px;font-size:13px;color:var(--muted);line-height:1.7">まだ登録がありません</p>'}
+    <div class="nav-sep"></div>
+    ${item("#/settings","gear","設定")}
+    <button class="nav-item" id="logoutBtn">${ICONS.logout}<span>ログアウト</span></button>
+    <div class="sidebar-foot">どわーw tube v1.0<br>オリジナル実装の動画視聴フロントエンド${PREVIEW ? "<br>単体プレビューモード" : ""}</div>`;
+  $("#bottomNav").innerHTML = NAV.concat([{hash:"#/settings", icon:"gear", label:"設定"}]).map(n =>
+    `<button class="${path===n.hash.slice(1)?"active":""}" data-nav="${n.hash}">${ICONS[n.icon]}<span>${n.label}</span></button>`).join("");
+  const lb = $("#logoutBtn");
+  if(lb) lb.addEventListener("click", logout);
+}
+document.addEventListener("click", ev=>{
+  const nav = ev.target.closest("[data-nav]");
+  if(nav){ location.hash = nav.dataset.nav; $("#sidebar").classList.remove("open"); return; }
+  const ch = ev.target.closest("[data-channel]");
+  if(ch && ch.dataset.channel){
+    ev.stopPropagation();
+    location.hash = "#/channel?id=" + encodeURIComponent(ch.dataset.channel);
+    $("#sidebar").classList.remove("open");
+    return;
+  }
+  const card = ev.target.closest("[data-video]");
+  if(card){ location.hash = "#/watch?v=" + encodeURIComponent(card.dataset.video); }
+});
+
+/* ---------- カード描画 ---------- */
+function videoCard(v, i=0){
+  return `<article class="card" data-video="${esc(v.videoId)}" style="animation-delay:${Math.min(i*45,450)}ms">
+    <div class="thumb">
+      <img src="${esc(v.thumbnail||thumbFallback(v.videoId))}" alt="" loading="lazy"
+           onerror="if(!this.dataset.f){this.dataset.f=1;this.src='${thumbFallback(v.videoId)}'}else{this.style.opacity=0}">
+      ${v.isLive ? '<span class="live-badge">LIVE</span>' : (v.duration ? `<span class="dur">${fmtDur(v.duration)}</span>` : "")}
+    </div>
+    <div class="card-meta">
+      <span data-channel="${esc(v.channelId||"")}">${avatarImg(v.channelAvatar, v.channelName, "ch-av")}</span>
+      <div class="card-text">
+        <div class="card-title">${esc(v.title)}</div>
+        <div class="card-sub">
+          <span class="ch-name" data-channel="${esc(v.channelId||"")}">${esc(v.channelName)}</span><br>
+          ${esc([fmtViews(v.views), v.uploadedText].filter(Boolean).join(" ・ "))}
+        </div>
+      </div>
+    </div>
+  </article>`;
+}
+function shortCard(v, i=0){
+  return `<article class="short-card" data-video="${esc(v.videoId)}" style="animation-delay:${Math.min(i*45,450)}ms">
+    <div class="short-thumb">
+      <img src="${esc(v.thumbnail||thumbFallback(v.videoId))}" alt="" loading="lazy"
+           onerror="if(!this.dataset.f){this.dataset.f=1;this.src='${thumbFallback(v.videoId)}'}else{this.style.opacity=0}">
+    </div>
+    <div class="short-title">${esc(v.title)}</div>
+    <div class="short-views">${esc(fmtViews(v.views))}</div>
+  </article>`;
+}
+function skeletonGrid(n=12){
+  return `<div class="grid">${Array.from({length:n},()=>`
+    <div><div class="skel skel-thumb"></div><div class="skel skel-line"></div><div class="skel skel-line short"></div></div>`).join("")}</div>`;
+}
+function errorBox(msg, retryId){
+  return `<div class="error-box"><div class="big">🌀</div>
+    <h3>読み込めなかった…</h3>
+    <p>${esc(msg)}<br>外部インスタンスが混んでるかも。少し待って再試行してね。</p>
+    <button class="btn accent" id="${retryId}">再試行する</button></div>`;
+}
+const CATEGORIES = ["すべて","音楽","ゲーム","アニメ","ライブ配信","スポーツ","料理","テクノロジー","コメディ","勉強","ペット","ニュース"];
+
+/* ---------- ホーム ---------- */
+let homeCategory = "すべて";
+async function viewHome(main){
+  main.innerHTML = `<div class="view">
+    <div class="chips">${CATEGORIES.map(c =>
+      `<button class="chip ${c===homeCategory?"active":""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+    <div id="homeBody">${skeletonGrid()}</div>
+  </div>`;
+  $$("[data-cat]", main).forEach(b => b.addEventListener("click", ()=>{
+    homeCategory = b.dataset.cat;
+    if(homeCategory === "すべて") viewHome(main);
+    else location.hash = "#/search?q=" + encodeURIComponent(homeCategory);
+  }));
+  const body = $("#homeBody");
+  try{
+    const data = await apiGet("/api/trending?region=JP");
+    const videos = data.items.filter(i=>i.kind==="video");
+    const shorts = videos.filter(v=>v.isShort || (v.duration && v.duration>0 && v.duration<=60));
+    const normal = videos.filter(v=>!shorts.includes(v));
+    if(!videos.length) throw new Error("トレンドが空でした");
+    body.innerHTML = `
+      <div class="grid">${normal.slice(0,12).map(videoCard).join("")}</div>
+      <div class="section-head"><span class="bolt">${ICONS.bolt}</span><h2>Shorts</h2>
+        <button class="more" data-nav="#/shorts">もっと見る →</button></div>
+      <div class="shorts-row" id="homeShorts">
+        ${shorts.length ? shorts.map(shortCard).join("") : '<div class="loading-row"><span class="spinner"></span>Shortsを集めてるよ…</div>'}
+      </div>
+      ${normal.length>12 ? `<div class="section-head"><span class="bolt">${ICONS.fire}</span><h2>急上昇</h2></div>
+      <div class="grid">${normal.slice(12).map(videoCard).join("")}</div>` : ""}
+      <div class="section-head"><span class="bolt">${ICONS.heart}</span><h2>おすすめ</h2></div>
+      <div id="homeRecommend"><div class="loading-row"><span class="spinner"></span>おすすめを集めてるよ…</div></div>
+      <p class="source-note" style="margin-top:26px">取得元: ${esc(data.source||"")}</p>`;
+    apiGet("/api/search?q=" + encodeURIComponent("今 人気 動画") + "&filter=videos")
+      .then(d=>{
+        const box = $("#homeRecommend"); if(!box) return;
+        const seen = new Set(videos.map(v=>v.videoId));
+        const rec = d.items.filter(i=>i.kind==="video" && !seen.has(i.videoId)).slice(0,12);
+        box.innerHTML = rec.length ? `<div class="grid">${rec.map(videoCard).join("")}</div>`
+          : '<p class="source-note">おすすめを取得できませんでした</p>';
+      })
+      .catch(()=>{ const box = $("#homeRecommend");
+        if(box) box.innerHTML = '<p class="source-note">おすすめを取得できませんでした</p>'; });
+    if(shorts.length < 6){
+      apiGet("/api/search?q=" + encodeURIComponent("面白い") + "&filter=shorts")
+        .then(d=>{
+          const row = $("#homeShorts"); if(!row) return;
+          const extra = d.items.filter(i=>i.kind==="video" && !shorts.some(s=>s.videoId===i.videoId));
+          const merged = shorts.concat(extra).slice(0,14);
+          if(merged.length) row.innerHTML = merged.map(shortCard).join("");
+          else row.innerHTML = '<p class="source-note">Shortsが見つからなかった</p>';
+        })
+        .catch(()=>{ const row = $("#homeShorts");
+          if(row && !shorts.length) row.innerHTML = '<p class="source-note">Shortsを取得できなかった</p>'; });
+    }
+  }catch(e){
+    body.innerHTML = errorBox(e.message, "homeRetry");
+    $("#homeRetry").addEventListener("click", ()=>viewHome(main));
+  }
+}
+
+/* ---------- 検索 ---------- */
+async function viewSearch(main, params){
+  const q = params.get("q") || "";
+  const filter = params.get("filter") || "all";
+  const sort = params.get("sort") || "relevance";
+  $("#searchInput").value = q;
+  const filters = [["all","すべて"],["videos","動画"],["shorts","Shorts"],["channels","チャンネル"],["playlists","プレイリスト"]];
+  main.innerHTML = `<div class="view">
+    <h1 class="page-title">「${esc(q)}」<span class="sub">の検索結果</span></h1>
+    <div class="search-tools">
+      ${filters.map(([v,l])=>`<button class="chip ${filter===v?"active":""}" data-filter="${v}">${l}</button>`).join("")}
+      <span class="spacer"></span>
+      <select class="select" id="sortSelect">
+        <option value="relevance" ${sort==="relevance"?"selected":""}>関連度順</option>
+        <option value="views" ${sort==="views"?"selected":""}>再生数順</option>
+        <option value="date" ${sort==="date"?"selected":""}>新しい順</option>
+      </select>
+    </div>
+    <div id="searchBody"><div class="loading-row"><span class="spinner"></span>検索中…</div>${skeletonGrid(6)}</div>
+  </div>`;
+  const go = (f, s) => location.hash = "#/search?q=" + encodeURIComponent(q) +
+    "&filter=" + f + "&sort=" + s;
+  $$("[data-filter]", main).forEach(b=>b.addEventListener("click", ()=>go(b.dataset.filter, sort)));
+  $("#sortSelect").addEventListener("change", e=>go(filter, e.target.value));
+  const body = $("#searchBody");
+  try{
+    const data = await apiGet("/api/search?q=" + encodeURIComponent(q) +
+      "&filter=" + filter + "&sort=" + sort);
+    if(!data.items.length){
+      body.innerHTML = `<div class="empty-box"><div class="big">🔍</div>
+        <p>「${esc(q)}」の結果が見つからなかった。<br>別のワードで試してみてね。</p></div>`;
+      return;
+    }
+    if(filter === "shorts"){
+      body.innerHTML = `<div class="shorts-row" style="flex-wrap:wrap">${data.items.map(shortCard).join("")}</div>
+        <p class="source-note">取得元: ${esc(data.source||"")}</p>`;
+      return;
+    }
+    body.innerHTML = `<div class="result-list">${data.items.map((it,i)=>{
+      if(it.kind === "channel") return `<article class="channel-result" data-channel="${esc(it.channelId)}"
+          style="animation-delay:${Math.min(i*40,400)}ms">
+          ${avatarImg(it.thumbnail, it.title)}
+          <div><h3>${esc(it.title)} ${it.verified?"✓":""}</h3>
+          <p>${esc(fmtSubs(it.subscribers))}</p><p>${esc(it.description||"")}</p></div></article>`;
+      if(it.kind === "playlist") return `<article class="result-card" style="animation-delay:${Math.min(i*40,400)}ms">
+          <div class="result-thumb"><img src="${esc(it.thumbnail)}" alt="" loading="lazy"></div>
+          <div class="result-text"><div class="result-title">${esc(it.title)}</div>
+          <div class="result-sub">プレイリスト ・ ${esc(it.channelName)}${it.videoCount?` ・ ${it.videoCount}本`:""}</div></div></article>`;
+      return `<article class="result-card" data-video="${esc(it.videoId)}" style="animation-delay:${Math.min(i*40,400)}ms">
+        <div class="result-thumb">
+          <img src="${esc(it.thumbnail||thumbFallback(it.videoId))}" alt="" loading="lazy"
+               onerror="if(!this.dataset.f){this.dataset.f=1;this.src='${thumbFallback(it.videoId)}'}else{this.style.opacity=0}">
+          ${it.isLive?'<span class="live-badge">LIVE</span>':(it.duration?`<span class="dur">${fmtDur(it.duration)}</span>`:"")}
+        </div>
+        <div class="result-text">
+          <div class="result-title">${esc(it.title)}</div>
+          <div class="result-sub">${esc([fmtViews(it.views), it.uploadedText].filter(Boolean).join(" ・ "))}</div>
+          <div class="result-ch" data-channel="${esc(it.channelId||"")}">${avatarImg(it.channelAvatar, it.channelName)}
+            <span>${esc(it.channelName)}</span></div>
+        </div></article>`;
+    }).join("")}</div>
+    <p class="source-note" style="margin-top:24px">取得元: ${esc(data.source||"")}</p>`;
+  }catch(e){
+    body.innerHTML = errorBox(e.message, "searchRetry");
+    $("#searchRetry").addEventListener("click", ()=>viewSearch(main, params));
+  }
+}
+</script>
+<script>
+/* ---------- ライブラリ操作 ---------- */
+const inList = (list, vid) => library[list].some(v=>v.videoId===vid);
+function toggleList(list, video, label){
+  if(inList(list, video.videoId)){
+    library[list] = library[list].filter(v=>v.videoId!==video.videoId);
+    toast(label + "から外しました");
+  }else{
+    library[list].unshift(video);
+    toast(label + "に追加しました");
+  }
+  saveLibrary();
+  return inList(list, video.videoId);
+}
+function isSubbed(cid){ return library.subs.some(s=>s.channelId===cid); }
+function toggleSub(channel){
+  if(!channel.channelId){ toast("チャンネル情報が取得できてないよ"); return false; }
+  if(isSubbed(channel.channelId)){
+    library.subs = library.subs.filter(s=>s.channelId!==channel.channelId);
+    toast("登録を解除しました");
+  }else{
+    library.subs.unshift(channel);
+    toast("チャンネル登録しました 🎉");
+  }
+  saveLibrary();
+  return isSubbed(channel.channelId);
+}
+function pushHistory(video){
+  if(!settings.historyOn) return;
+  library.history = [video, ...library.history.filter(v=>v.videoId!==video.videoId)].slice(0,100);
+  saveLibrary();
+}
+
+/* ---------- 視聴 ---------- */
+function playableStreams(streams){
+  const probe = document.createElement("video");
+  const canHls = probe.canPlayType("application/vnd.apple.mpegurl") !== "";
+  return (streams||[]).filter(s=>{
+    if(!s.url) return false;
+    const mt = (s.mimeType||"").toLowerCase();
+    if(mt.includes("mpegurl") || s.url.includes(".m3u8")) return canHls;
+    return mt.startsWith("video/") || /\.(mp4|webm)(\?|$)/.test(s.url);
+  });
+}
+function pickStream(streams){
+  const height = s => parseInt(String(s.quality).match(/(\d{3,4})p/)?.[1] || "0", 10);
+  const sorted = [...streams].sort((a,b)=>height(b)-height(a));
+  if(settings.quality === "high") return sorted[0];
+  const target = settings.quality === "low" ? 360 : settings.quality === "medium" ? 480 : 720;
+  return sorted.find(s=>height(s) && height(s)<=target) || sorted[sorted.length-1];
+}
+
+async function viewWatch(main, params){
+  const vid = params.get("v") || "";
+  if(!vid){ location.hash = "#/"; return; }
+  window.scrollTo({top:0});
+  main.innerHTML = `<div class="view"><div class="watch-layout">
+    <div><div class="player-wrap"><div class="player-loading"><span class="spinner"></span></div></div>
+    <div class="skel skel-line" style="height:26px;margin-top:20px"></div>
+    <div class="skel skel-line short"></div></div>
+    <aside class="related"><h3>関連動画</h3>${skeletonGrid(4)}</aside>
+  </div></div>`;
+  let video;
+  try{
+    video = await apiGet("/api/video/" + encodeURIComponent(vid));
+  }catch(e){
+    /* APIが全部落ちても埋め込み再生だけは開けるようにする */
+    video = {videoId:vid, title:"（タイトル取得失敗）", channelName:"", channelId:"",
+      channelAvatar:"", description:"", views:null, likes:null, duration:null,
+      uploadedText:"", subscribers:null, streams:[], related:[],
+      source:"取得失敗のため埋め込みのみ", thumbnail:thumbFallback(vid)};
+    toast("情報取得に失敗。埋め込み再生で開きます");
+  }
+  if(currentRoute().path !== "/watch" || currentRoute().params.get("v") !== vid) return;
+  const libVideo = {kind:"video", videoId:vid, title:video.title, thumbnail:video.thumbnail,
+    channelName:video.channelName, channelId:video.channelId, channelAvatar:video.channelAvatar,
+    duration:video.duration, views:video.views, uploadedText:video.uploadedText};
+  pushHistory(libVideo);
+  const streams = playableStreams(video.streams);
+  let mode = (settings.playPriority === "embed" || !streams.length) ? "embed" : "stream";
+  let currentStream = streams.length ? pickStream(streams) : null;
+
+  main.innerHTML = `<div class="view"><div class="watch-layout">
+    <div>
+      <div class="player-wrap paused" id="playerWrap">
+        <div id="playerStage" style="width:100%;height:100%"></div>
+        <div class="center-flash" id="centerFlash"><span id="flashIcon">${ICONS.play}</span></div>
+        <div class="controls" id="playerControls">
+          <input type="range" class="seek" id="seekBar" min="0" max="1000" value="0" step="1">
+          <div class="control-row">
+            <button class="ctl-btn" id="playBtn">${ICONS.play}</button>
+            <span class="vol-wrap">
+              <button class="ctl-btn" id="muteBtn">${ICONS.volume}</button>
+              <input type="range" class="vol" id="volBar" min="0" max="100" value="90">
+            </span>
+            <span class="time-label" id="timeLabel">0:00 / 0:00</span>
+            <span class="ctl-spacer"></span>
+            <button class="ctl-btn" id="loopBtn" title="ループ">${ICONS.loop}</button>
+            <select class="speed-select" id="speedSelect" title="再生速度">
+              ${[0.5,0.75,1,1.25,1.5,2].map(s=>`<option value="${s}" ${s===1?"selected":""}>${s}x</option>`).join("")}
+            </select>
+            <button class="ctl-btn" id="pipBtn" title="ピクチャーインピクチャー">${ICONS.pip}</button>
+            <button class="ctl-btn" id="fullBtn" title="全画面">${ICONS.full}</button>
+          </div>
+        </div>
+      </div>
+      <div class="mode-row">
+        <span class="mode-badge"><span class="dot"></span><span id="modeLabel"></span></span>
+        <div class="seg" id="modeSeg">
+          <button data-mode="stream" ${streams.length?"":"disabled style='opacity:.4'"}>ストリーム</button>
+          <button data-mode="embed">埋め込み</button>
+        </div>
+        ${streams.length>1 ? `<select class="select" id="qualitySelect" style="height:40px">
+          ${streams.map((s,i)=>`<option value="${i}" ${s===currentStream?"selected":""}>${esc(s.quality||("画質"+(i+1)))}</option>`).join("")}
+        </select>` : ""}
+        <span class="source-note">取得元: ${esc(video.source||"—")}</span>
+      </div>
+      <h1 class="watch-title">${esc(video.title || "（タイトルなし）")}</h1>
+      <div class="watch-actions">
+        <div class="channel-line">
+          <span data-channel="${esc(video.channelId||"")}">${avatarImg(video.channelAvatar, video.channelName)}</span>
+          <div><div class="name" data-channel="${esc(video.channelId||"")}">${esc(video.channelName||"不明なチャンネル")}</div>
+          <div class="subs">${esc(fmtSubs(video.subscribers))}</div></div>
+          <button class="sub-btn ${isSubbed(video.channelId)?"on":""}" id="subBtn">
+            ${isSubbed(video.channelId)?"登録済み":"チャンネル登録"}</button>
+        </div>
+        <div class="action-group">
+          <button class="btn ${inList("favorites",vid)?"on":""}" id="favBtn">${ICONS.heart} お気に入り</button>
+          <button class="btn ${inList("watchLater",vid)?"on":""}" id="laterBtn">${ICONS.bookmark} 後で見る</button>
+          <button class="btn" id="shareBtn">${ICONS.share} 共有</button>
+        </div>
+      </div>
+      <div class="desc-box" id="descBox">
+        <div class="desc-head">${esc([fmtViews(video.views), video.uploadedText,
+          video.likes!=null ? "👍 " + Number(video.likes).toLocaleString("ja-JP") : ""]
+          .filter(Boolean).join(" ・ "))}</div>
+        <div class="desc-body">${esc(video.description || "概要欄はありません")}</div>
+        ${video.description ? '<button class="desc-toggle" id="descToggle">…もっと見る</button>' : ""}
+      </div>
+      <section class="comments"><h3>コメント</h3>
+        <div id="commentsBody"><div class="loading-row"><span class="spinner"></span>コメント取得中…</div></div>
+      </section>
+    </div>
+    <aside class="related"><h3>関連動画</h3>
+      ${video.related && video.related.length ? video.related.map((r,i)=>`
+        <article class="rel-card" data-video="${esc(r.videoId)}" style="animation-delay:${Math.min(i*35,350)}ms">
+          <div class="rel-thumb"><img src="${esc(r.thumbnail||thumbFallback(r.videoId))}" alt="" loading="lazy"
+            onerror="if(!this.dataset.f){this.dataset.f=1;this.src='${thumbFallback(r.videoId)}'}else{this.style.opacity=0}">
+            ${r.duration?`<span class="dur">${fmtDur(r.duration)}</span>`:""}</div>
+          <div class="rel-text"><div class="rel-title">${esc(r.title)}</div>
+          <div class="rel-sub">${esc(r.channelName)}<br>${esc([fmtViews(r.views),r.uploadedText].filter(Boolean).join(" ・ "))}</div></div>
+        </article>`).join("")
+      : '<p class="source-note">関連動画を取得できませんでした</p>'}
+    </aside>
+  </div></div>`;
+
+  const stage = $("#playerStage"), wrap = $("#playerWrap");
+  let videoEl = null, fellBack = false;
+
+  function setModeUI(){
+    $("#modeLabel").textContent = mode === "stream"
+      ? "ストリーム再生中" + (currentStream?.quality ? " ・ " + currentStream.quality : "")
+      : "埋め込み再生中（youtube-nocookie）";
+    $$("#modeSeg button").forEach(b=>b.classList.toggle("active", b.dataset.mode===mode));
+    $("#playerControls").style.display = mode === "stream" ? "" : "none";
+  }
+  function flash(icon){
+    const f = $("#centerFlash");
+    $("#flashIcon").innerHTML = icon;
+    f.classList.remove("go"); void f.offsetWidth; f.classList.add("go");
+  }
+  function mountEmbed(){
+    mode = "embed"; videoEl = null;
+    stage.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(vid)}?autoplay=${settings.autoplay?1:0}&rel=0"
+      title="${esc(video.title)}" allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen"
+      allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    wrap.classList.remove("paused");
+    setModeUI();
+  }
+  function mountStream(stream){
+    mode = "stream"; currentStream = stream;
+    stage.innerHTML = `<video id="videoEl" playsinline ${settings.autoplay?"autoplay":""}
+      poster="${esc(video.thumbnail||thumbFallback(vid))}"></video>`;
+    videoEl = $("#videoEl");
+    videoEl.src = stream.url;
+    videoEl.volume = 0.9;
+    bindControls();
+    setModeUI();
+    if(settings.autoplay) videoEl.play().catch(()=>{ wrap.classList.add("paused"); });
+    videoEl.addEventListener("error", ()=>{
+      if(fellBack) return;
+      fellBack = true;
+      toast("ストリーム再生に失敗。埋め込みに切り替えます");
+      mountEmbed();
+    }, {once:true});
+  }
+  function bindControls(){
+    const playBtn = $("#playBtn"), seek = $("#seekBar"), label = $("#timeLabel");
+    const syncPlay = () => {
+      playBtn.innerHTML = videoEl.paused ? ICONS.play : ICONS.pause;
+      wrap.classList.toggle("paused", videoEl.paused);
+    };
+    const toggle = () => {
+      if(videoEl.paused){ videoEl.play(); flash(ICONS.play); }
+      else { videoEl.pause(); flash(ICONS.pause); }
+    };
+    playBtn.onclick = toggle;
+    videoEl.onclick = toggle;
+    videoEl.ondblclick = () => wrap.requestFullscreen?.();
+    videoEl.onplay = syncPlay; videoEl.onpause = syncPlay;
+    videoEl.ontimeupdate = () => {
+      if(videoEl.duration){
+        const pct = videoEl.currentTime / videoEl.duration * 1000;
+        if(document.activeElement !== seek) seek.value = pct;
+        seek.style.background = `linear-gradient(90deg,var(--accent) ${pct/10}%,rgba(255,255,255,.3) ${pct/10}%)`;
+      }
+      label.textContent = fmtTime(videoEl.currentTime) + " / " + fmtTime(videoEl.duration);
+    };
+    videoEl.onloadedmetadata = () => videoEl.ontimeupdate();
+    seek.oninput = () => {
+      if(videoEl.duration) videoEl.currentTime = seek.value/1000 * videoEl.duration;
+    };
+    $("#muteBtn").onclick = () => {
+      videoEl.muted = !videoEl.muted;
+      $("#muteBtn").innerHTML = videoEl.muted ? ICONS.mute : ICONS.volume;
+    };
+    $("#volBar").oninput = e => {
+      videoEl.volume = e.target.value/100;
+      videoEl.muted = videoEl.volume === 0;
+      $("#muteBtn").innerHTML = videoEl.muted ? ICONS.mute : ICONS.volume;
+    };
+    $("#loopBtn").onclick = e => {
+      videoEl.loop = !videoEl.loop;
+      e.currentTarget.classList.toggle("on", videoEl.loop);
+      toast(videoEl.loop ? "ループON" : "ループOFF");
+    };
+    $("#speedSelect").onchange = e => { videoEl.playbackRate = Number(e.target.value); };
+    $("#pipBtn").onclick = async () => {
+      try{
+        if(document.pictureInPictureElement) await document.exitPictureInPicture();
+        else await videoEl.requestPictureInPicture();
+      }catch{ toast("ピクチャーインピクチャーはこの環境で使えません"); }
+    };
+    $("#fullBtn").onclick = () => {
+      if(document.fullscreenElement) document.exitFullscreen();
+      else wrap.requestFullscreen?.();
+    };
+    syncPlay();
+  }
+  $$("#modeSeg button").forEach(b=>b.addEventListener("click", ()=>{
+    if(b.disabled) return;
+    if(b.dataset.mode === "embed") mountEmbed();
+    else if(currentStream) mountStream(currentStream);
+  }));
+  const qs = $("#qualitySelect");
+  if(qs) qs.addEventListener("change", ()=>{
+    const t = videoEl ? videoEl.currentTime : 0;
+    mountStream(streams[Number(qs.value)]);
+    if(videoEl && t) videoEl.addEventListener("loadedmetadata", ()=>{ videoEl.currentTime = t; }, {once:true});
+  });
+  if(mode === "stream" && currentStream) mountStream(currentStream);
+  else mountEmbed();
+
+  $("#subBtn").addEventListener("click", e=>{
+    const on = toggleSub({channelId:video.channelId, name:video.channelName, avatar:video.channelAvatar});
+    e.currentTarget.classList.toggle("on", on);
+    e.currentTarget.textContent = on ? "登録済み" : "チャンネル登録";
+  });
+  $("#favBtn").addEventListener("click", e=>{
+    e.currentTarget.classList.toggle("on", toggleList("favorites", libVideo, "お気に入り"));
+  });
+  $("#laterBtn").addEventListener("click", e=>{
+    e.currentTarget.classList.toggle("on", toggleList("watchLater", libVideo, "後で見る"));
+  });
+  $("#shareBtn").addEventListener("click", async ()=>{
+    const url = location.href;
+    try{
+      if(navigator.share) await navigator.share({title:video.title, url});
+      else { await navigator.clipboard.writeText(url); toast("リンクをコピーしました"); }
+    }catch{}
+  });
+  const dt = $("#descToggle");
+  if(dt) dt.addEventListener("click", ()=>{
+    const box = $("#descBox");
+    box.classList.toggle("open");
+    dt.textContent = box.classList.contains("open") ? "閉じる" : "…もっと見る";
+  });
+
+  /* コメント（失敗しても画面は壊さない） */
+  apiGet("/api/comments/" + encodeURIComponent(vid)).then(data=>{
+    const body = $("#commentsBody"); if(!body) return;
+    if(!data.comments.length){
+      body.innerHTML = '<p class="source-note">コメントがありません（または取得できませんでした）</p>';
+      return;
+    }
+    body.innerHTML = (data.commentCount!=null
+      ? `<p class="source-note" style="margin-bottom:18px">${Number(data.commentCount).toLocaleString("ja-JP")} 件 ・ 取得元: ${esc(data.source||"")}</p>` : "")
+      + data.comments.map((c,i)=>`<div class="comment" style="animation-delay:${Math.min(i*35,350)}ms">
+          ${avatarImg(c.avatar, c.author)}
+          <div><div class="c-head"><b>${esc(c.author)}</b> ・ ${esc(c.timeText)}${c.pinned?" ・ 📌固定":""}</div>
+          <div class="c-text">${esc(c.text)}</div>
+          ${c.likes!=null?`<div class="c-likes">👍 ${Number(c.likes).toLocaleString("ja-JP")}</div>`:""}</div>
+        </div>`).join("");
+  }).catch(()=>{
+    const body = $("#commentsBody");
+    if(body) body.innerHTML = '<p class="source-note">コメントを取得できませんでした</p>';
+  });
+}
+
+/* ---------- チャンネル ---------- */
+async function viewChannel(main, params){
+  const cid = params.get("id") || "";
+  if(!cid){ location.hash = "#/"; return; }
+  window.scrollTo({top:0});
+  main.innerHTML = `<div class="view"><div class="loading-row"><span class="spinner"></span>チャンネル読み込み中…</div>${skeletonGrid(8)}</div>`;
+  try{
+    const ch = await apiGet("/api/channel/" + encodeURIComponent(cid));
+    if(currentRoute().path !== "/channel") return;
+    const videos = ch.items.filter(i=>i.kind==="video");
+    main.innerHTML = `<div class="view">
+      <div class="ch-banner">${ch.banner?`<img src="${esc(ch.banner)}" alt="" onerror="this.remove()">`:""}</div>
+      <div class="ch-head">
+        ${avatarImg(ch.avatar, ch.name)}
+        <div><h1>${esc(ch.name)} ${ch.verified?"✓":""}</h1>
+        <div class="meta">${esc(fmtSubs(ch.subscribers))}<br>${esc((ch.description||"").slice(0,220))}</div></div>
+        <button class="sub-btn ${isSubbed(cid)?"on":""}" id="chSubBtn">${isSubbed(cid)?"登録済み":"チャンネル登録"}</button>
+      </div>
+      <div class="section-head"><h2>動画</h2></div>
+      ${videos.length ? `<div class="grid">${videos.map(videoCard).join("")}</div>`
+        : '<div class="empty-box"><div class="big">📺</div><p>動画一覧を取得できませんでした</p></div>'}
+      <p class="source-note" style="margin-top:26px">取得元: ${esc(ch.source||"")}</p>
+    </div>`;
+    $("#chSubBtn").addEventListener("click", e=>{
+      const on = toggleSub({channelId:cid, name:ch.name, avatar:ch.avatar});
+      e.currentTarget.classList.toggle("on", on);
+      e.currentTarget.textContent = on ? "登録済み" : "チャンネル登録";
+    });
+  }catch(e){
+    main.innerHTML = `<div class="view">${errorBox(e.message, "chRetry")}</div>`;
+    $("#chRetry").addEventListener("click", ()=>viewChannel(main, params));
+  }
+}
+
+/* ---------- Shorts ---------- */
+async function viewShorts(main){
+  main.innerHTML = `<div class="view">
+    <h1 class="page-title"><span class="bolt" style="width:36px;height:36px;border-radius:11px;background:var(--accent-grad);display:grid;place-items:center;color:#fff">${ICONS.bolt}</span>Shorts</h1>
+    <div id="shortsBody"><div class="loading-row"><span class="spinner"></span>Shortsを集めてるよ…</div></div>
+  </div>`;
+  const body = $("#shortsBody");
+  try{
+    let items = [];
+    try{
+      const d = await apiGet("/api/search?q=" + encodeURIComponent("面白い") + "&filter=shorts");
+      items = d.items.filter(i=>i.kind==="video");
+    }catch{}
+    if(items.length < 5){
+      const d = await apiGet("/api/search?q=" + encodeURIComponent("shorts 面白い") + "&filter=videos");
+      items = items.concat(d.items.filter(i=>i.kind==="video" && (i.isShort || (i.duration && i.duration>0 && i.duration<=180))));
+    }
+    if(!items.length) throw new Error("Shortsが見つかりませんでした");
+    body.innerHTML = `<div class="shorts-feed" id="shortsFeed">${items.slice(0,20).map(v=>`
+      <div class="short-stage" data-vid="${esc(v.videoId)}">
+        <div class="s-info">${esc(v.title)}<small>${esc(v.channelName)} ・ ${esc(fmtViews(v.views))}</small></div>
+      </div>`).join("")}</div>`;
+    const stages = $$(".short-stage", body);
+    const io = new IntersectionObserver(entries=>{
+      entries.forEach(en=>{
+        const stage = en.target;
+        if(en.isIntersecting && en.intersectionRatio > 0.55){
+          if(!stage.querySelector("iframe")){
+            const vid = stage.dataset.vid;
+            const iframe = document.createElement("iframe");
+            iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(vid)}?autoplay=1&mute=1&loop=1&playlist=${encodeURIComponent(vid)}&rel=0&playsinline=1`;
+            iframe.allow = "accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen";
+            iframe.allowFullscreen = true;
+            stage.prepend(iframe);
+          }
+        }else{
+          const iframe = stage.querySelector("iframe");
+          if(iframe) iframe.remove();
+        }
+      });
+    }, {root: $("#shortsFeed"), threshold:[0,0.55,1]});
+    stages.forEach(s=>io.observe(s));
+  }catch(e){
+    body.innerHTML = errorBox(e.message, "shortsRetry");
+    $("#shortsRetry").addEventListener("click", ()=>viewShorts(main));
+  }
+}
+
+/* ---------- 登録チャンネル ---------- */
+async function viewSubs(main){
+  if(!library.subs.length){
+    main.innerHTML = `<div class="view"><h1 class="page-title">登録チャンネル</h1>
+      <div class="empty-box"><div class="big">📡</div>
+      <p>まだチャンネル登録がありません。<br>動画ページの「チャンネル登録」から追加してね。</p>
+      <p style="margin-top:18px"><button class="btn accent" data-nav="#/">ホームへ</button></p></div></div>`;
+    return;
+  }
+  main.innerHTML = `<div class="view"><h1 class="page-title">登録チャンネル
+      <span class="sub">${library.subs.length} チャンネル</span></h1>
+    <div class="chips">${library.subs.map(s=>
+      `<button class="chip" data-channel="${esc(s.channelId)}">${esc(s.name)}</button>`).join("")}</div>
+    <div id="subsBody"><div class="loading-row"><span class="spinner"></span>最新動画を集めてるよ…</div>${skeletonGrid(8)}</div>
+  </div>`;
+  const body = $("#subsBody");
+  const results = await Promise.allSettled(
+    library.subs.slice(0,6).map(s=>apiGet("/api/channel/" + encodeURIComponent(s.channelId))));
+  if(currentRoute().path !== "/subs") return;
+  const videos = [];
+  results.forEach(r=>{
+    if(r.status === "fulfilled") videos.push(...r.value.items.filter(i=>i.kind==="video").slice(0,6));
+  });
+  body.innerHTML = videos.length
+    ? `<div class="grid">${videos.map(videoCard).join("")}</div>`
+    : errorBox("登録チャンネルの最新動画を取得できませんでした", "subsRetry");
+  const rb = $("#subsRetry");
+  if(rb) rb.addEventListener("click", ()=>viewSubs(main));
+}
+
+/* ---------- ライブラリ ---------- */
+function viewLibrary(main, params){
+  const tab = params.get("tab") || "";
+  const section = (id, icon, title, list, clearable=true) => `
+    <section class="lib-section" id="lib-${id}">
+      <div class="lib-head"><span style="color:var(--accent)">${ICONS[icon]}</span>
+        <h2>${title}</h2><span class="count">${list.length} 本</span>
+        ${clearable && list.length ? `<button class="clear" data-clear="${id}">全部消す</button>` : ""}
+      </div>
+      ${list.length ? `<div class="grid">${list.map(videoCard).join("")}</div>`
+        : `<div class="empty-box" style="padding:36px 20px"><p>まだ何もありません</p></div>`}
+    </section>`;
+  main.innerHTML = `<div class="view">
+    <h1 class="page-title">ライブラリ</h1>
+    ${section("history","history","視聴履歴",library.history)}
+    ${section("later","bookmark","後で見る",library.watchLater)}
+    ${section("fav","heart","お気に入り",library.favorites)}
+    <section class="lib-section">
+      <div class="lib-head"><span style="color:var(--accent)">${ICONS.subs}</span>
+        <h2>登録チャンネル</h2><span class="count">${library.subs.length} チャンネル</span></div>
+      ${library.subs.length
+        ? `<div class="chips">${library.subs.map(s=>
+            `<button class="chip" data-channel="${esc(s.channelId)}">${esc(s.name)}</button>`).join("")}</div>`
+        : '<div class="empty-box" style="padding:36px 20px"><p>まだ登録がありません</p></div>'}
+    </section>
+  </div>`;
+  $$("[data-clear]", main).forEach(b=>b.addEventListener("click", ()=>{
+    const key = {history:"history", later:"watchLater", fav:"favorites"}[b.dataset.clear];
+    library[key] = [];
+    saveLibrary();
+    viewLibrary(main, params);
+    toast("消しました");
+  }));
+  if(tab){
+    const el = $("#lib-" + tab);
+    if(el) setTimeout(()=>el.scrollIntoView({behavior:"smooth", block:"start"}), 80);
+  }
+}
+
+/* ---------- 設定 ---------- */
+function viewSettings(main){
+  main.innerHTML = `<div class="view">
+    <h1 class="page-title">設定</h1>
+    <div class="settings-card">
+      <div class="setting-row"><div class="s-text">
+        <div class="s-title">テーマ</div><div class="s-desc">画面の明るさ。ダークがおすすめ。</div></div>
+        <div class="seg" id="themeSeg">
+          <button data-v="dark" class="${settings.theme==="dark"?"active":""}">ダーク</button>
+          <button data-v="light" class="${settings.theme==="light"?"active":""}">ライト</button>
+        </div></div>
+      <div class="setting-row"><div class="s-text">
+        <div class="s-title">再生方式の優先順位</div>
+        <div class="s-desc">ストリーム優先は自前プレイヤー（速度・ループ・PiPあり）。失敗したら自動で埋め込みに切り替わります。埋め込み優先は最初から youtube-nocookie で安定再生。</div></div>
+        <div class="seg" id="prioritySeg">
+          <button data-v="stream" class="${settings.playPriority==="stream"?"active":""}">ストリーム</button>
+          <button data-v="embed" class="${settings.playPriority==="embed"?"active":""}">埋め込み</button>
+        </div></div>
+      <div class="setting-row"><div class="s-text">
+        <div class="s-title">画質の希望</div><div class="s-desc">ストリーム再生時に選ぶ画質の目安。</div></div>
+        <select class="select" id="qualitySetting">
+          ${[["auto","自動（720p目安）"],["high","最高画質"],["medium","中（480p目安）"],["low","低（360p目安・軽い）"]]
+            .map(([v,l])=>`<option value="${v}" ${settings.quality===v?"selected":""}>${l}</option>`).join("")}
+        </select></div>
+      <div class="setting-row"><div class="s-text">
+        <div class="s-title">自動再生</div><div class="s-desc">動画ページを開いたら自動で再生する。</div></div>
+        <label class="switch"><input type="checkbox" id="autoplaySwitch" ${settings.autoplay?"checked":""}><i></i></label></div>
+      <div class="setting-row"><div class="s-text">
+        <div class="s-title">視聴履歴を残す</div><div class="s-desc">OFFにすると履歴に記録されません（この端末内だけの保存です）。</div></div>
+        <label class="switch"><input type="checkbox" id="historySwitch" ${settings.historyOn?"checked":""}><i></i></label></div>
+      <div class="setting-row"><div class="s-text">
+        <div class="s-title">視聴履歴を消す</div><div class="s-desc">現在 ${library.history.length} 本の履歴があります。</div></div>
+        <button class="btn" id="clearHistoryBtn">消す</button></div>
+      <div class="setting-row"><div class="s-text">
+        <div class="s-title">ログアウト</div>
+        <div class="s-desc">${PREVIEW ? "単体プレビューモードで動作中（サーバーなし・直接API取得）。" : "共通パスワードのゲートに戻ります。"}</div></div>
+        <button class="btn" id="settingsLogoutBtn">ログアウト</button></div>
+    </div>
+    <p class="source-note" style="margin-top:22px;max-width:720px;line-height:1.9">
+      どわーw tube v1.0 — YouTube代替フロントエンドというジャンルに着想を得たオリジナル実装です。
+      動画・サムネイル・コメント等の権利は各権利者に帰属します。</p>
+  </div>`;
+  $$("#themeSeg button").forEach(b=>b.addEventListener("click", ()=>{
+    settings.theme = b.dataset.v; saveSettings(); viewSettings(main);
+  }));
+  $$("#prioritySeg button").forEach(b=>b.addEventListener("click", ()=>{
+    settings.playPriority = b.dataset.v; saveSettings(); viewSettings(main);
+    toast("再生方式を変更しました");
+  }));
+  $("#qualitySetting").addEventListener("change", e=>{
+    settings.quality = e.target.value; saveSettings(); toast("画質の希望を変更しました");
+  });
+  $("#autoplaySwitch").addEventListener("change", e=>{
+    settings.autoplay = e.target.checked; saveSettings();
+  });
+  $("#historySwitch").addEventListener("change", e=>{
+    settings.historyOn = e.target.checked; saveSettings();
+    toast(settings.historyOn ? "履歴を残します" : "履歴を残しません");
+  });
+  $("#clearHistoryBtn").addEventListener("click", ()=>{
+    library.history = []; saveLibrary(); viewSettings(main); toast("履歴を消しました");
+  });
+  $("#settingsLogoutBtn").addEventListener("click", logout);
+}
+
+/* ---------- ルーター ---------- */
+function route(){
+  if(!authed) return;
+  renderSidebar();
+  const {path, params} = currentRoute();
+  const main = $("#main");
+  if(path === "/" || path === "") viewHome(main);
+  else if(path === "/search") viewSearch(main, params);
+  else if(path === "/watch") viewWatch(main, params);
+  else if(path === "/channel") viewChannel(main, params);
+  else if(path === "/shorts") viewShorts(main);
+  else if(path === "/subs") viewSubs(main);
+  else if(path === "/library") viewLibrary(main, params);
+  else if(path === "/settings") viewSettings(main);
+  else viewHome(main);
+}
+window.addEventListener("hashchange", route);
+
+/* ---------- 検索バー & サジェスト ---------- */
+const searchInput = $("#searchInput"), suggestBox = $("#suggestBox");
+let suggestItems = [], suggestIndex = -1, suggestTimer = null;
+function doSearch(q){
+  q = (q ?? searchInput.value).trim();
+  if(!q) return;
+  suggestBox.classList.remove("show");
+  searchInput.blur();
+  const target = "#/search?q=" + encodeURIComponent(q);
+  if(location.hash === target) route();
+  else location.hash = target;
+}
+$("#searchBtn").addEventListener("click", ()=>doSearch());
+searchInput.addEventListener("keydown", e=>{
+  if(e.key === "Enter"){
+    doSearch(suggestIndex >= 0 ? suggestItems[suggestIndex] : undefined);
+  }else if(e.key === "ArrowDown" || e.key === "ArrowUp"){
+    e.preventDefault();
+    if(!suggestItems.length) return;
+    suggestIndex = e.key === "ArrowDown"
+      ? Math.min(suggestIndex+1, suggestItems.length-1)
+      : Math.max(suggestIndex-1, -1);
+    $$("button", suggestBox).forEach((b,i)=>b.classList.toggle("active", i===suggestIndex));
+    if(suggestIndex >= 0) searchInput.value = suggestItems[suggestIndex];
+  }else if(e.key === "Escape"){
+    suggestBox.classList.remove("show");
+  }
+});
+searchInput.addEventListener("input", ()=>{
+  clearTimeout(suggestTimer);
+  const q = searchInput.value.trim();
+  suggestIndex = -1;
+  if(q.length < 1){ suggestBox.classList.remove("show"); return; }
+  suggestTimer = setTimeout(async ()=>{
+    try{
+      const data = await apiGet("/api/suggestions?q=" + encodeURIComponent(q));
+      if(searchInput.value.trim() !== q) return;
+      suggestItems = data.suggestions || [];
+      if(!suggestItems.length){ suggestBox.classList.remove("show"); return; }
+      suggestBox.innerHTML = suggestItems.map(s =>
+        `<button data-suggest="${esc(s)}">${ICONS.search}<span>${esc(s)}</span></button>`).join("");
+      suggestBox.classList.add("show");
+      $$("[data-suggest]", suggestBox).forEach(b=>
+        b.addEventListener("mousedown", ev=>{ ev.preventDefault(); doSearch(b.dataset.suggest); }));
+    }catch{ suggestBox.classList.remove("show"); }
+  }, 220);
+});
+searchInput.addEventListener("blur", ()=>setTimeout(()=>suggestBox.classList.remove("show"), 150));
+
+/* ---------- トップバー ---------- */
+$("#menuBtn").innerHTML = ICONS.menu;
+$("#searchBtn").innerHTML = ICONS.search;
+$("#menuBtn").addEventListener("click", ()=>$("#sidebar").classList.toggle("open"));
+$("#brandBtn").addEventListener("click", ()=>{ location.hash = "#/"; });
+$("#themeBtn").addEventListener("click", ()=>{
+  settings.theme = settings.theme === "dark" ? "light" : "dark";
+  saveSettings();
+});
+applyTheme();
+
+/* ---------- 起動 ---------- */
+(async function boot(){
+  setSplash(18, "INITIALIZING...");
+  await new Promise(r=>setTimeout(r, 420));
+  setSplash(46, "CONNECTING...");
+  const sessionPromise = checkSessionWithRetry();
+  const minWait = new Promise(r=>setTimeout(r, 950));
+  const [wasAuthed] = await Promise.all([sessionPromise, minWait]);
+  setSplash(100, "READY", true);
+  await new Promise(r=>setTimeout(r, 520));
+  $("#splash").classList.add("gone");
+  if(wasAuthed) enterApp();
+  else showLogin();
+})();
+</script>
+</body>
+</html>
